@@ -1,0 +1,41 @@
+---
+- name: Configure web VM
+  hosts: web
+  become: yes
+
+  vars:
+    hostname_name: web-01
+    app_env:
+      APP_ENV: production
+      APP_TEAM: devops
+      APP_VERSION: "1.0"
+
+  tasks:
+    - name: Set hostname
+      hostname:
+        name: "{{ hostname_name }}"
+
+    - name: Install Apache
+      apt:
+        name: apache2
+        state: present
+        update_cache: yes
+
+    - name: Enable Apache
+      service:
+        name: apache2
+        state: started
+        enabled: yes
+
+    - name: Set environment variables
+      lineinfile:
+        path: /etc/environment
+        line: "{{ item.key }}={{ item.value }}"
+      loop: "{{ app_env | dict2items }}"
+
+    - name: Deploy index page
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <h1>Terraform + Proxmox + Ansible Demo</h1>
+          <p>{{ app_env.APP_ENV }}</p>
